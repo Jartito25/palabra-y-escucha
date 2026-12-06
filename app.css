@@ -1,0 +1,86 @@
+:root{
+  --fondo:#FBF5EC;--texto:#2B1E14;--tarjeta:#FFFFFF;--suave:#6B5545;--acento:#D9661F;--acento-texto:#8A3A0B;
+  --barra:#D9661F;--barra-texto:#FFFFFF;--chip:#FCE9D8;--chip-texto:#8A3A0B;--borde:#E8D9C6;--letra:20px;
+  --serif:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+}
+html.noche{--fondo:#17120E;--texto:#EDE3D6;--tarjeta:#231B15;--suave:#B9A893;--acento:#F0954A;--acento-texto:#F0954A;
+  --barra:#231B15;--barra-texto:#F0954A;--chip:#2E241C;--chip-texto:#F0954A;--borde:#3A2E24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:var(--sans);-webkit-text-size-adjust:100%}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+.cargando{padding:40px;text-align:center;color:var(--suave)}
+.pagina{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+
+/* Cabecera de portada */
+.cabecera{background:var(--barra);color:var(--barra-texto);padding:calc(22px + env(safe-area-inset-top)) 18px 20px;display:flex;flex-direction:column;gap:16px}
+.marca{display:flex;align-items:center;gap:14px}
+.sello{width:60px;height:60px;border-radius:50%;flex-shrink:0;object-fit:cover;background:rgba(255,255,255,.15)}
+.sello-vacio{border:2px dashed currentColor;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.1;opacity:.85}
+.marca h1{margin:0;font-family:var(--serif);font-size:30px;line-height:1.1}
+.marca p{margin:2px 0 0;font-size:15px;opacity:.95}
+.marca .ajustes{margin-left:auto}
+.buscador{display:flex;align-items:center;gap:10px;background:#fff;color:#6B5545;border-radius:14px;padding:0 14px;height:50px}
+html.noche .buscador{background:#2E241C;color:#B9A893}
+.buscador input{border:none;outline:none;flex:1;font-size:17px;background:transparent;color:var(--texto);min-width:0}
+html:not(.noche) .buscador input{color:#2B1E14}
+
+/* Barra de navegación */
+.barra{position:sticky;top:0;z-index:5;background:var(--barra);color:var(--barra-texto);display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 6px 6px}
+.barra .titulo{flex:1;min-width:0;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.boton-icono{width:44px;height:44px;border:none;border-radius:12px;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.boton-icono:active,.atras:active{background:rgba(0,0,0,.12)}
+.atras{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 10px 0 4px;border:none;background:transparent;color:inherit;font-size:17px;font-weight:600;border-radius:12px;cursor:pointer;flex-shrink:0}
+svg{flex-shrink:0}
+
+/* Portada */
+.contenido{padding:20px 16px;display:flex;flex-direction:column;gap:22px}
+.grupo h2{margin:0 4px 10px;font-family:var(--serif);font-size:21px;color:var(--acento-texto)}
+.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tarjeta{display:flex;flex-direction:column;background:var(--tarjeta);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(80,40,10,.15)}
+.tarjeta img{width:100%;height:110px;object-fit:cover;display:block;background:var(--chip)}
+.tarjeta .pie{padding:10px 12px 12px}
+.tarjeta .nombre{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.2}
+.tarjeta .cuenta{font-size:13px;color:var(--suave)}
+@media (max-width:639px){.rejilla .tarjeta.ancha{grid-column:span 2}.tarjeta.ancha img{height:150px}}
+.boton-grande{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:2px solid var(--acento);color:var(--acento-texto);background:transparent;font-weight:600;font-size:17px;cursor:pointer;width:100%;padding:0 14px}
+.boton-lleno{background:var(--acento);color:#fff;border-color:var(--acento)}
+html.noche .boton-lleno{color:#17120E}
+
+/* Listas */
+.lista{list-style:none;margin:0;padding:12px 12px;display:flex;flex-direction:column;gap:8px}
+.fila{display:flex;align-items:center;gap:12px;background:var(--tarjeta);border-radius:14px;padding:10px 12px;min-height:64px;box-shadow:0 1px 2px rgba(80,40,10,.12)}
+.fila img,.fila .sin-foto{width:48px;height:48px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--chip);display:flex;align-items:center;justify-content:center;color:var(--acento)}
+.fila .txt{min-width:0;flex:1}
+.fila .t{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.25}
+.fila .s{display:block;font-size:13px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila mark{background:var(--chip);color:var(--chip-texto);border-radius:3px}
+.vacio{padding:30px 20px;text-align:center;color:var(--suave)}
+
+/* Oración */
+.foto-nota{width:100%;max-height:340px;object-fit:contain;display:block;background:var(--chip)}
+html.noche .foto-nota{opacity:.85}
+.nota{padding:22px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.chip{align-self:flex-start;background:var(--chip);color:var(--chip-texto);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px}
+.nota h1{margin:0;font-family:var(--serif);font-size:28px;line-height:1.2}
+.texto{font-family:var(--serif);font-size:var(--letra);line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word}
+.adjuntos h2{margin:6px 0 8px;font-size:15px;color:var(--suave)}
+.adjunto{display:flex;align-items:center;gap:12px;background:var(--tarjeta);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.12);margin-bottom:8px;width:100%;border:none;text-align:left;cursor:pointer}
+.adjunto .s{display:block;font-size:13px;color:var(--suave)}
+.origen{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);padding-top:12px}
+.firma{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;color:var(--suave);font-size:13px}
+.firma .sello{width:40px;height:40px;font-size:8px}
+.fotos-extra img{width:100%;border-radius:12px;margin-top:8px;display:block}
+
+/* Formularios */
+.formulario{padding:18px 16px;display:flex;flex-direction:column;gap:16px}
+.formulario label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.formulario input[type=text],.formulario input[type=password],.formulario select,.formulario textarea{border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);padding:12px;font-size:17px;font-weight:400;width:100%}
+.formulario textarea{min-height:55vh;font-family:var(--serif);line-height:1.5;resize:vertical}
+.nota-ayuda{font-size:14px;color:var(--suave);margin:0;font-weight:400}
+.botones{display:flex;gap:10px;flex-wrap:wrap}
+.botones>*{flex:1 1 140px}
+.aviso{background:var(--chip);color:var(--chip-texto);border-radius:12px;padding:12px 14px;font-size:15px}
+.oculto{position:absolute;left:-9999px}
