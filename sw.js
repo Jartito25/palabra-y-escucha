@@ -1,5 +1,5 @@
 /* Guarda la app en el aparato para que abra sin conexión. Los textos se guardan aparte (IndexedDB). */
-var VERSION = 'pye-v1';
+var VERSION = 'pye-v2';
 var ARCHIVOS = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-180.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

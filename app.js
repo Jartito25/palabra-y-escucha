@@ -374,7 +374,7 @@ function nota(id) {
   html += '<article class="nota"><span class="chip">' + esc(nombreCarpeta(n.f)) + '</span><h1>' + esc(n.t) + '</h1><div class="texto">' + esc(n.x) + '</div>';
   if (n.img.length > 1) html += '<div class="fotos-extra">' + n.img.slice(1).map(function (p) { return '<img data-src="' + esc(p) + '" alt="">'; }).join('') + '</div>';
   if (n.pdf.length) html += '<div class="adjuntos"><h2>Adjuntos</h2>' + n.pdf.map(function (p, i) {
-    return '<button class="adjunto" data-pdf="' + i + '">' + IC.pdf + '<span><span>' + (i === 0 && n.o ? 'Nota original (PDF)' : esc(p.replace(/^pdf\//, ''))) + '</span><span class="s" id="pdfe' + i + '">Toca para abrir</span></span></button>';
+    return '<button class="adjunto" data-pdf="' + i + '">' + IC.pdf + '<span><span>' + (p === 'pdf/' + n.id + '.pdf' ? 'Nota original (PDF)' : esc(p.replace(/^pdf\//, ''))) + '</span><span class="s" id="pdfe' + i + '">Toca para abrir</span></span></button>';
   }).join('') + '</div>';
   html += '<p class="origen">' + (n.pend ? 'Cambio guardado en este aparato; se enviará a los demás cuando haya conexión. ' : '') + (n.o ? 'Origen: ' + esc(n.o) : '') + '</p>' +
     '<div class="firma">' + selloHTML() + '<span>Palabra y Escucha</span></div></article></div>';
