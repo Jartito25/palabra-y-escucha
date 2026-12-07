@@ -89,3 +89,10 @@ html.noche .foto-nota{opacity:.85}
 .foto-editar img{width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none}
 .foto-editar .acciones{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .boton-pequeno{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid var(--acento);background:transparent;color:var(--acento-texto);font-weight:600;font-size:15px;cursor:pointer}
+.entrada{position:fixed;inset:0;width:100%;border:none;cursor:pointer;background:radial-gradient(circle at 50% 40%,#3a2414 0,#120c08 70%);color:#F3D9B8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;font-family:var(--serif)}
+.entrada img{width:min(78vw,420px);max-height:60vh;object-fit:contain;filter:drop-shadow(0 6px 24px rgba(240,149,74,.35))}
+.ent-titulo{font-size:34px;font-weight:600;letter-spacing:.5px}
+.ent-toca{font-family:system-ui,sans-serif;font-size:16px;opacity:.75;border:1px solid rgba(243,217,184,.5);border-radius:999px;padding:8px 18px}
+.cambiar-portada{display:flex;align-items:center;gap:12px;margin:14px 16px 6px;padding:8px;border-radius:14px;background:var(--tarjeta);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer;color:var(--acento-texto);font-weight:600}
+.cambiar-portada img{width:72px;height:54px;object-fit:cover;border-radius:10px;flex:none}
+.cambiar-portada span{display:flex;align-items:center;gap:8px}

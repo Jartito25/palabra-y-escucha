@@ -258,6 +258,7 @@ function pintar2() {
   document.title = 'Palabra y Escucha';
   if (!ajustes.token && p[0] !== 'ajustes') return conectar();
   if (!meta) return esperando();
+  if (!h && !entrado) return entrada();
   if (!h) return portada();
   if (p[0] === 'c') return carpeta(p[1]);
   if (p[0] === 'n') return nota(p.slice(1).join('/'));
@@ -266,6 +267,16 @@ function pintar2() {
   if (p[0] === 'buscar') return buscar(p.slice(1).join('/'));
   if (p[0] === 'ajustes') return pantallaAjustes();
   portada();
+}
+
+/* Pantalla de entrada: la imagen grande (o el sello) y, al tocarla, la portada. Sale una vez cada vez que se abre la app. */
+var entrado = false;
+function entrada() {
+  var src = contenido('img/entrada.jpg') ? 'img/entrada.jpg' : contenido('img/sello.jpg') ? 'img/sello.jpg' : '';
+  if (!src) { entrado = true; return portada(); }
+  app.innerHTML = '<button class="entrada" id="ent" aria-label="Entrar"><img data-src="' + src + '" alt="Sello de la hermandad">' +
+    '<span class="ent-titulo">Palabra y Escucha</span><span class="ent-toca">Toca para entrar</span></button>';
+  $('#ent').onclick = function () { entrado = true; pintar(); window.scrollTo(0, 0); };
 }
 
 function esperando() {
@@ -337,8 +348,19 @@ function carpeta(f) {
   if (!meta.carpetas[f]) return portada();
   var lista = deCarpeta(f);
   app.innerHTML = '<div class="pagina">' + barra(nombreCarpeta(f), '#/', '<a href="#/nueva/' + f + '" data-ir class="boton-icono" aria-label="Añadir aquí">' + IC.mas2 + '</a>') +
+    '<label class="cambiar-portada"><img data-src="' + esc(meta.carpetas[f].portada) + '" alt=""><span>' + IC.foto + 'Cambiar la imagen de esta tarjeta</span>' +
+    '<input class="oculto" type="file" id="cpf" accept="image/*"></label><p class="nota-ayuda" id="estado" style="margin:0 16px"></p>' +
     '<ul class="lista">' + (lista.length ? lista.map(function (n) { return fila(n); }).join('') : '<li class="vacio">Todavía no hay textos aquí.</li>') + '</ul></div>';
   ponerImagenes();
+  // La imagen antigua no se borra: se guarda la nueva con otro nombre y la tarjeta pasa a usarla.
+  $('#cpf').onchange = function () {
+    var a = this.files[0]; if (!a) return;
+    var p = 'img/portadas/' + f + '-' + Date.now().toString(36) + (/\.png$/i.test(a.name) ? '.png' : '.jpg');
+    var m = JSON.parse(JSON.stringify(meta)); m.carpetas[f].portada = p;
+    Promise.all([guardarLocal(p, { blob: a }), guardarLocal('carpetas.json', { texto: JSON.stringify(m, null, 1) + '\n' })]).then(function () {
+      rehacer(); carpeta(f); estado('Imagen cambiada. Pasará sola a los demás aparatos.'); sincronizar();
+    });
+  };
 }
 
 function buscar(q) {
@@ -465,6 +487,8 @@ function pantallaAjustes() {
     '<div class="botones"><button class="boton-grande" id="l1">' + IC.menos + 'Letra menor</button><button class="boton-grande" id="l2">' + IC.mas + 'Letra mayor</button></div>' +
     '<p class="nota-ayuda">Tamaño de letra: ' + (ajustes.letra || 20) + '.</p>' +
     '<label class="boton-grande">' + IC.foto + 'Poner la foto del sello<input class="oculto" type="file" id="sl" accept="image/*"></label>' +
+    '<label class="boton-grande">' + IC.foto + 'Poner la imagen de entrada<input class="oculto" type="file" id="en" accept="image/*"></label>' +
+    '<p class="nota-ayuda">La imagen de entrada es la que sale en grande al abrir la app. Si no pones ninguna, sale el sello.</p>' +
     '<h2 style="margin:10px 0 0;font-family:var(--serif)">Sincronización</h2><p class="aviso" id="estado">' + esc(sinc) + '</p>' +
     '<button class="boton-grande" id="sy">' + IC.nube + 'Sincronizar ahora</button>' +
     '<p class="nota-ayuda">' + notas.length + ' textos. Funciona sin conexión; los cambios se envían solos cuando vuelve internet.</p>' +
@@ -476,6 +500,10 @@ function pantallaAjustes() {
   $('#sl').onchange = function () {
     var f = this.files[0]; if (!f) return;
     guardarLocal('img/sello.jpg', { blob: f }).then(function () { estado('Sello guardado. Pasará solo a los demás aparatos.'); sincronizar(); });
+  };
+  $('#en').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    guardarLocal('img/entrada.jpg', { blob: f }).then(function () { estado('Imagen de entrada guardada. Pasará sola a los demás aparatos.'); sincronizar(); });
   };
   $('#sy').onclick = function () { estado('Sincronizando…'); sincronizar().then(function () { pantallaAjustes(); }); };
   var o = $('#out'); if (o) o.onclick = function () {
