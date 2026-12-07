@@ -402,20 +402,38 @@ function opcionesCarpeta(sel) {
 function editar(id, carpetaInicial) {
   var n = id ? porId[id] : null;
   if (id && !n) return nota(id);
-  var nuevasFotos = [], nuevosPdf = [];
+  var nuevosPdf = [];
   app.innerHTML = '<div class="pagina">' + barra(n ? 'Corregir texto' : 'Oración nueva', n ? '#/n/' + encodeURIComponent(n.id) : '#/') +
     '<form class="formulario" id="f">' +
     '<label>Título<input type="text" id="t" required value="' + esc(n ? n.t : '') + '"></label>' +
     '<label>Carpeta<select id="cf">' + opcionesCarpeta(n ? n.f : (carpetaInicial || '07')) + '</select></label>' +
     '<label>Texto<textarea id="x">' + esc(n ? n.x : '') + '</textarea></label>' +
-    '<div class="botones"><label class="boton-grande">' + IC.foto + 'Añadir foto<input class="oculto" type="file" id="ff" accept="image/*" multiple></label>' +
+    '<div id="fotos" class="fotos-editar"></div>' +
+    '<div class="botones"><label class="boton-grande" id="ffl">' + IC.foto + '<span id="fft"></span><input class="oculto" type="file" id="ff" accept="image/*"></label>' +
     '<label class="boton-grande">' + IC.pdf + 'Añadir PDF<input class="oculto" type="file" id="fp" accept="application/pdf" multiple></label></div>' +
     '<p class="nota-ayuda" id="adj"></p>' +
     '<button type="submit" class="boton-grande boton-lleno">Guardar</button>' +
     '<p class="nota-ayuda">Se guarda en este aparato al momento y pasa solo al iPad, al móvil y al Mac en cuanto haya conexión.</p></form></div>';
-  function pintarAdj() { var l = nuevasFotos.concat(nuevosPdf).map(function (f) { return f.name; }); $('#adj').textContent = l.length ? 'Se añadirán: ' + l.join(', ') : ''; }
-  $('#ff').onchange = function () { [].push.apply(nuevasFotos, this.files); pintarAdj(); };
-  $('#fp').onchange = function () { [].push.apply(nuevosPdf, this.files); pintarAdj(); };
+  // Lista de fotos que tendrá el texto: las que ya tiene (ruta) y las nuevas (archivo). La primera es la principal.
+  var fotos = (n ? n.img : []).map(function (p) { return { p: p }; });
+  function pintarFotos() {
+    var c = $('#fotos');
+    c.innerHTML = fotos.map(function (f, i) {
+      var src = f.p ? ' data-src="' + esc(f.p) + '"' : ' src="' + (f.u || (f.u = URL.createObjectURL(f.b))) + '"';
+      return '<div class="foto-editar"><img' + src + ' alt=""><div class="acciones">' +
+        (i === 0 ? '<span class="chip">Foto principal</span>' : '<button type="button" class="boton-pequeno" data-prin="' + i + '">Poner como principal</button>') +
+        '<button type="button" class="boton-pequeno" data-quitar="' + i + '">Quitar</button></div></div>';
+    }).join('');
+    ponerImagenes(c);
+    c.querySelectorAll('[data-prin]').forEach(function (b) { b.onclick = function () { fotos.unshift(fotos.splice(+b.getAttribute('data-prin'), 1)[0]); pintarFotos(); }; });
+    c.querySelectorAll('[data-quitar]').forEach(function (b) { b.onclick = function () { fotos.splice(+b.getAttribute('data-quitar'), 1); pintarFotos(); }; });
+    $('#fft').textContent = fotos.length ? 'Cambiar la foto' : 'Poner foto';
+  }
+  function pintarAdj() { var l = nuevosPdf.map(function (f) { return f.name; }); $('#adj').textContent = l.length ? 'Se añadirán: ' + l.join(', ') : ''; }
+  pintarFotos();
+  // Al elegir una foto nueva, sustituye a la principal (la antigua no se borra del almacén; solo deja de mostrarse).
+  $('#ff').onchange = function () { var f = this.files[0]; if (f) { if (fotos.length) fotos[0] = { b: f }; else fotos.push({ b: f }); pintarFotos(); } this.value = ''; };
+  $('#fp').onchange = function () { [].push.apply(nuevosPdf, this.files); pintarAdj(); this.value = ''; };
   $('#f').onsubmit = function (e) {
     e.preventDefault();
     var t = $('#t').value.trim() || 'Sin título', marca = Date.now().toString(36);
@@ -423,9 +441,10 @@ function editar(id, carpetaInicial) {
     var reg = n ? Object.assign({}, n) : { id: base, path: 'textos/' + base + '.txt', img: [], pdf: [], cab: {} };
     reg.t = t; reg.f = $('#cf').value; reg.x = $('#x').value; reg.img = reg.img.slice(); reg.pdf = reg.pdf.slice();
     var trabajos = [];
-    nuevasFotos.forEach(function (f, i) {
-      var p = 'img/' + base + '-' + marca + '-' + i + (/\.png$/i.test(f.name) ? '.png' : '.jpg');
-      reg.img.push(p); trabajos.push(guardarLocal(p, { blob: f }));
+    reg.img = fotos.map(function (f, i) {
+      if (f.p) return f.p;
+      var p = 'img/' + base + '-' + marca + '-' + i + (/\.png$/i.test(f.b.name) ? '.png' : '.jpg');
+      trabajos.push(guardarLocal(p, { blob: f.b })); return p;
     });
     nuevosPdf.forEach(function (f, i) { var p = 'pdf/' + base + '-' + marca + '-' + i + '.pdf'; reg.pdf.push(p); trabajos.push(guardarLocal(p, { blob: f })); });
     trabajos.push(guardarLocal(reg.path, { texto: escribirNota(reg) }));

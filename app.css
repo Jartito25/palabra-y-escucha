@@ -84,3 +84,8 @@ html.noche .foto-nota{opacity:.85}
 .botones>*{flex:1 1 140px}
 .aviso{background:var(--chip);color:var(--chip-texto);border-radius:12px;padding:12px 14px;font-size:15px}
 .oculto{position:absolute;left:-9999px}
+.fotos-editar{display:flex;flex-direction:column;gap:10px}
+.foto-editar{display:flex;gap:12px;align-items:center;background:var(--tarjeta);border-radius:14px;padding:8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.foto-editar img{width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none}
+.foto-editar .acciones{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.boton-pequeno{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid var(--acento);background:transparent;color:var(--acento-texto);font-weight:600;font-size:15px;cursor:pointer}
