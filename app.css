@@ -96,3 +96,6 @@ html.noche .foto-nota{opacity:.85}
 .cambiar-portada{display:flex;align-items:center;gap:12px;margin:14px 16px 6px;padding:8px;border-radius:14px;background:var(--tarjeta);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer;color:var(--acento-texto);font-weight:600}
 .cambiar-portada img{width:72px;height:54px;object-fit:cover;border-radius:10px;flex:none}
 .cambiar-portada span{display:flex;align-items:center;gap:8px}
+.aviso-estado{font-size:14px;color:var(--acento-texto);background:color-mix(in srgb,var(--acento) 12%,transparent);border-radius:10px;padding:8px 12px;margin:0 0 14px}
+.enlaces-pie{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px;margin:18px 0 4px}
+.enlaces-pie a{color:var(--acento-texto)}

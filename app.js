@@ -88,14 +88,14 @@ function leerNota(path, raw) {
   var lista = function (v) { return (v || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s && s[0] !== '('; }); };
   return { id: path.replace(/^textos\//, '').replace(/\.txt$/, ''), path: path, t: h['Título'] || 'Sin título', f: (h['Carpeta'] || '07').slice(0, 2),
     img: lista(h['Foto']).map(function (f) { return 'img/' + f; }), pdf: lista(h['PDF']).map(function (f) { return 'pdf/' + f; }),
-    o: h['Origen'] || '', tr: h['Transcripción'] || '', x: body.replace(/^\n+/, '').replace(/\s+$/, ''), cab: h };
+    o: h['Origen'] || '', tr: h['Transcripción'] || '', est: h['Estado'] || '', x: body.replace(/^\n+/, '').replace(/\s+$/, ''), cab: h };
 }
 function escribirNota(n) {
   var h = Object.assign({}, n.cab || {});
-  h['Título'] = n.t; h['Carpeta'] = n.f + ' ' + nombreCarpeta(n.f);
+  h['Título'] = n.t; h['Carpeta'] = n.f + ' ' + nombreCarpeta(n.f); if (n.est) h['Estado'] = n.est;
   h['Foto'] = n.img.length ? n.img.map(function (p) { return p.replace(/^img\//, ''); }).join(', ') : '(sin foto)';
   if (n.pdf.length) h['PDF'] = n.pdf.map(function (p) { return p.replace(/^pdf\//, ''); }).join(', '); else delete h['PDF'];
-  var orden = ['Título', 'Carpeta', 'Foto', 'PDF', 'Origen', 'Transcripción'], ks = orden.filter(function (k) { return k in h; })
+  var orden = ['Título', 'Carpeta', 'Estado', 'Foto', 'PDF', 'Origen', 'Transcripción'], ks = orden.filter(function (k) { return k in h; })
     .concat(Object.keys(h).filter(function (k) { return orden.indexOf(k) < 0; }));
   return ks.map(function (k) { return k + ': ' + h[k]; }).join('\n') + '\n---\n\n' + n.x.replace(/\s+$/, '') + '\n';
 }
@@ -265,6 +265,7 @@ function pintar2() {
   if (p[0] === 'e') return editar(p.slice(1).join('/'));
   if (p[0] === 'nueva') return editar(null, p[1]);
   if (p[0] === 'buscar') return buscar(p.slice(1).join('/'));
+  if (p[0] === 'pendientes') return pantallaPendientes();
   if (p[0] === 'ajustes') return pantallaAjustes();
   portada();
 }
@@ -321,15 +322,26 @@ function portada() {
     html += '</div></section>';
   });
   html += '<a href="#/nueva" data-ir class="boton-grande">' + IC.mas2 + 'Añadir una oración nueva</a>';
+  var np = notas.filter(aMedias).length, na = meta.carpetas['99'] ? deCarpeta('99').length : 0;
+  if (np || na) html += '<p class="enlaces-pie">' + (np ? '<a href="#/pendientes" data-ir>Textos a medias o por revisar (' + np + ')</a>' : '') +
+    (na ? '<a href="#/c/99" data-ir>Archivo (' + na + ')</a>' : '') + '</p>';
   html += '<div class="firma">' + selloHTML() + '<span>Palabra y Escucha</span></div></main></div>';
   app.innerHTML = html; ponerImagenes();
   var q = $('#q');
   q.addEventListener('input', function () { if (q.value.trim()) ir('#/buscar/' + encodeURIComponent(q.value)); });
 }
 
-function fila(n, q) {
+function aMedias(n) { return /^(Borrador|Por revisar)/.test(n.est || '') && n.f !== '99'; }
+function pantallaPendientes() {
+  var l = notas.filter(aMedias);
+  app.innerHTML = '<div class="pagina">' + barra('A medias o por revisar', '#/') +
+    '<p class="nota-ayuda" style="margin:0 16px">Cuando hayas revisado uno, ábrelo, toca el lápiz y cambia «Estado» a «Terminada».</p>' +
+    '<ul class="lista">' + (l.length ? l.map(function (n) { return fila(n, '', n.est); }).join('') : '<li class="vacio">No queda ninguno.</li>') + '</ul></div>';
+  ponerImagenes();
+}
+function fila(n, q, sub) {
   var img = n.img[0] ? '<img data-src="' + esc(n.img[0]) + '" alt="">' : '<span class="sin-foto">' + IC.cruz + '</span>';
-  var s = q ? fragmento(n, q) : esc(nombreCarpeta(n.f));
+  var s = sub ? esc(sub) : q ? fragmento(n, q) : esc(nombreCarpeta(n.f));
   return '<li><a class="fila" href="#/n/' + encodeURIComponent(n.id) + '" data-ir>' + img + '<span class="txt"><span class="t">' + resaltar(n.t, q) + '</span><span class="s">' + s + '</span></span></a></li>';
 }
 function resaltar(t, q) {
@@ -393,7 +405,7 @@ function nota(id) {
     '<button class="boton-icono" id="noche" aria-label="Modo nocturno">' + (ajustes.noche ? IC.sol : IC.luna) + '</button>' +
     '<a class="boton-icono" href="#/e/' + encodeURIComponent(n.id) + '" data-ir aria-label="Editar el texto">' + IC.lapiz + '</a>');
   if (n.img[0]) html += '<img class="foto-nota" data-src="' + esc(n.img[0]) + '" alt="">';
-  html += '<article class="nota"><span class="chip">' + esc(nombreCarpeta(n.f)) + '</span><h1>' + esc(n.t) + '</h1><div class="texto">' + esc(n.x) + '</div>';
+  html += '<article class="nota"><span class="chip">' + esc(nombreCarpeta(n.f)) + '</span><h1>' + esc(n.t) + '</h1>' + (n.est && n.est !== 'Terminada' ? '<p class="aviso-estado">' + esc(n.est) + '</p>' : '') + '<div class="texto">' + esc(n.x) + '</div>';
   if (n.img.length > 1) html += '<div class="fotos-extra">' + n.img.slice(1).map(function (p) { return '<img data-src="' + esc(p) + '" alt="">'; }).join('') + '</div>';
   if (n.pdf.length) html += '<div class="adjuntos"><h2>Adjuntos</h2>' + n.pdf.map(function (p, i) {
     return '<button class="adjunto" data-pdf="' + i + '">' + IC.pdf + '<span><span>' + (p === 'pdf/' + n.id + '.pdf' ? 'Nota original (PDF)' : esc(p.replace(/^pdf\//, ''))) + '</span><span class="s" id="pdfe' + i + '">Toca para abrir</span></span></button>';
@@ -429,6 +441,11 @@ function editar(id, carpetaInicial) {
     '<form class="formulario" id="f">' +
     '<label>Título<input type="text" id="t" required value="' + esc(n ? n.t : '') + '"></label>' +
     '<label>Carpeta<select id="cf">' + opcionesCarpeta(n ? n.f : (carpetaInicial || '07')) + '</select></label>' +
+    '<label>Estado<select id="es">' + (n && /^Archivada/.test(n.est || '') ? '<option value="" selected>Archivada</option>' : '') +
+      ['Terminada', 'Por revisar', 'Borrador'].map(function (e) {
+        var act = n ? (n.est || 'Terminada') : 'Terminada';
+        return '<option value="' + e + '"' + (act.indexOf(e) === 0 ? ' selected' : '') + '>' + e + '</option>';
+      }).join('') + '</select></label>' +
     '<label>Texto<textarea id="x">' + esc(n ? n.x : '') + '</textarea></label>' +
     '<div id="fotos" class="fotos-editar"></div>' +
     '<div class="botones"><label class="boton-grande" id="ffl">' + IC.foto + '<span id="fft"></span><input class="oculto" type="file" id="ff" accept="image/*"></label>' +
@@ -461,6 +478,7 @@ function editar(id, carpetaInicial) {
     var t = $('#t').value.trim() || 'Sin título', marca = Date.now().toString(36);
     var base = n ? n.id : slugify(t) + '-' + marca;
     var reg = n ? Object.assign({}, n) : { id: base, path: 'textos/' + base + '.txt', img: [], pdf: [], cab: {} };
+    var es = $('#es').value; if (es && (reg.est || 'Terminada').indexOf(es) !== 0) reg.est = es;
     reg.t = t; reg.f = $('#cf').value; reg.x = $('#x').value; reg.img = reg.img.slice(); reg.pdf = reg.pdf.slice();
     var trabajos = [];
     reg.img = fotos.map(function (f, i) {
