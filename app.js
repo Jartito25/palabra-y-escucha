@@ -350,7 +350,7 @@ function resaltar(t, q) {
   return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
 }
 function fragmento(n, q) {
-  var x = String(n.x || '').replace(/\s+/g, ' '), i = norm(x).indexOf(norm(q));
+  var x = String(n.x || '').replace(/^[#~=] /gm, '').replace(/\s+/g, ' '), i = norm(x).indexOf(norm(q));
   if (i < 0) return esc(nombreCarpeta(n.f));
   var a = Math.max(0, i - 25);
   return (a ? '…' : '') + resaltar(x.slice(a, i + q.length + 40), q) + '…';
@@ -395,6 +395,63 @@ function buscar(q) {
   hacer();
 }
 
+/* ---------- Aspecto del texto de una ficha ----------
+   Cada línea se reconoce sola: títulos cortos en color, latín en cursiva.
+   Marcas que puede poner Paco al principio de una línea (con los botones del editor):
+     «# »  esta línea es un título
+     «~ »  esta línea es latín (cursiva)
+     «= »  esta línea es normal (sin adivinar nada)
+   Las notas de revisión van al final, tras una línea «────────────», y salen plegadas. */
+var RX_LAT = /\b(et|in|nomine|patris|filii|spiritus|sancti|amen|tibi|tuis|tuo|tuum|qui|quae|ad|deus|dei|dominus|domine|domini|nostri|nostrum|christi|christus|iesu|ego|vos|est|sit|cum|per|sanctam|sanctum|gratia|accipe|pax|tecum|ecce|corpus|anima|mundo|hoc|omnipotens|omnipotentis|absolvo|peccatis|peccatorum|minister|debet|ut|atque|eius|suam|super|adest|fieri|potest|signum|crucis|fronte|facit|sufficit|aqua|formula|brevis|professio|fidei|vestis|alba|confirmandus|infirmi|manum|imponit|unctio|chrismate|sacerdos|nobis|nunc|semper|saecula|saeculorum|ora|pro|regina|mater|virgo|plena|benedicta|tua|tuam|sicut|erat|principio|oremus|quaesumus|omnes|deum|caeli|terrae)\b/gi;
+var RX_ESP = /\b(el|la|los|las|de|del|que|y|en|por|con|para|una|un|se|su|sus|tu|tus|al|lo|es|señor|dios|nombre|padre|hijo|espíritu|santo|amén|i|els|les|amb|per|nostre|senyor|déu)\b/gi;
+function esLatin(l) {
+  if (/[ñ¿¡·]|ción\b/i.test(l)) return false;
+  var a = (l.match(RX_LAT) || []).length, b = (l.match(RX_ESP) || []).length;
+  return a >= 2 && a > b * 1.2;
+}
+function lineaCorta(l) { var t = (l || '').trim(); return !!t && t.length <= 60 && !/[.,;:…»"'!?]$/.test(t); }
+function esTitulo(l, sig, ant) {
+  var t = l.trim();
+  if (lineaCorta(ant) && lineaCorta(sig)) return false; // en medio de letanías o versos
+  if (sig && /^[a-zà-ÿ]/.test(sig.trim())) return false; // sigue la frase en la línea de abajo
+  if (!t || t.length > 60 || /^(Amén|Amen|Aleluya)\.?$/i.test(t)) return false;
+  if (/^(V\.|R\.|R\/|V\/|—|-|•|\[|\(|N\.,|P:|C\.)/.test(t)) return false;
+  if (/[.,;:…»"']$/.test(t)) return false;
+  return /^[A-ZÁÉÍÓÚÑÀÈÒ0-9¡¿]/.test(t);
+}
+function formatear(texto) {
+  var partes = String(texto || '').split(/\n─{6,}\n?/), out = [];
+  var lineas = partes[0].split('\n');
+  lineas.forEach(function (l, i) {
+    var t = l.trim(), m = /^([#~=]) ?/.exec(t), tipo;
+    if (!t) { out.push('<div class="hueco"></div>'); return; }
+    if (m) { t = t.slice(m[0].length); tipo = m[1] === '#' ? 'tit' : m[1] === '~' ? 'lat' : 'nor'; }
+    else tipo = esTitulo(t, lineas[i + 1], lineas[i - 1]) ? 'tit' : esLatin(t) ? 'lat' : /^\[.*\]$/.test(t) ? 'falta' : 'nor';
+    var h = esc(t).replace(/^(V\/?\.|R\/?\.)/, '<b class="vr">$1</b>');
+    if (tipo === 'tit') out.push('<h3 class="sub">' + h + '</h3>');
+    else if (tipo === 'lat') out.push('<p class="lat" lang="la">' + h + '</p>');
+    else if (tipo === 'falta') out.push('<p class="falta">' + h + '</p>');
+    else out.push('<p>' + h + '</p>');
+  });
+  var html = '<div class="texto2">' + out.join('') + '</div>', notas = partes.slice(1).join('\n').replace(/^\s*NOTAS DE REVISIÓN[^\n]*\n/, '').trim();
+  if (notas) html += '<details class="notas"><summary>Notas de revisión</summary><div>' + esc(notas) + '</div></details>';
+  return html;
+}
+/* Pone (o quita, si ya la tiene) una marca a las líneas donde está el cursor o la selección */
+function marcarLineas(ta, marca) {
+  var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+  var ini = v.lastIndexOf('\n', a - 1) + 1, fin = v.indexOf('\n', b > a && v[b - 1] === '\n' ? b - 1 : b); if (fin < 0) fin = v.length;
+  var lineas = v.slice(ini, fin).split('\n');
+  var todas = lineas.every(function (l) { return !l.trim() || l.indexOf(marca + ' ') === 0; });
+  var nuevo = lineas.map(function (l) {
+    if (!l.trim()) return l;
+    l = l.replace(/^[#~=] /, '');
+    return todas ? l : marca + ' ' + l;
+  }).join('\n');
+  ta.value = v.slice(0, ini) + nuevo + v.slice(fin);
+  ta.focus(); ta.setSelectionRange(ini, ini + nuevo.length);
+}
+
 function nota(id) {
   var n = porId[id];
   if (!n) { app.innerHTML = '<div class="pagina">' + barra('', '#/') + '<p class="vacio">No encuentro este texto.</p></div>'; return; }
@@ -405,7 +462,7 @@ function nota(id) {
     '<button class="boton-icono" id="noche" aria-label="Modo nocturno">' + (ajustes.noche ? IC.sol : IC.luna) + '</button>' +
     '<a class="boton-icono" href="#/e/' + encodeURIComponent(n.id) + '" data-ir aria-label="Editar el texto">' + IC.lapiz + '</a>');
   if (n.img[0]) html += '<img class="foto-nota" data-src="' + esc(n.img[0]) + '" alt="">';
-  html += '<article class="nota"><span class="chip">' + esc(nombreCarpeta(n.f)) + '</span><h1>' + esc(n.t) + '</h1>' + (n.est && n.est !== 'Terminada' ? '<p class="aviso-estado">' + esc(n.est) + '</p>' : '') + '<div class="texto">' + esc(n.x) + '</div>';
+  html += '<article class="nota"><span class="chip">' + esc(nombreCarpeta(n.f)) + '</span><h1>' + esc(n.t) + '</h1>' + (n.est && n.est !== 'Terminada' ? '<p class="aviso-estado">' + esc(n.est) + '</p>' : '') + formatear(n.x);
   if (n.img.length > 1) html += '<div class="fotos-extra">' + n.img.slice(1).map(function (p) { return '<img data-src="' + esc(p) + '" alt="">'; }).join('') + '</div>';
   if (n.pdf.length) html += '<div class="adjuntos"><h2>Adjuntos</h2>' + n.pdf.map(function (p, i) {
     return '<button class="adjunto" data-pdf="' + i + '">' + IC.pdf + '<span><span>' + (p === 'pdf/' + n.id + '.pdf' ? 'Nota original (PDF)' : esc(p.replace(/^pdf\//, ''))) + '</span><span class="s" id="pdfe' + i + '">Toca para abrir</span></span></button>';
@@ -446,6 +503,8 @@ function editar(id, carpetaInicial) {
         var act = n ? (n.est || 'Terminada') : 'Terminada';
         return '<option value="' + e + '"' + (act.indexOf(e) === 0 ? ' selected' : '') + '>' + e + '</option>';
       }).join('') + '</select></label>' +
+    '<div class="marcas"><span>Marcar las líneas elegidas como:</span><button type="button" class="boton-pequeno" data-marca="#">Título</button><button type="button" class="boton-pequeno" data-marca="~"><i>Latín</i></button><button type="button" class="boton-pequeno" data-marca="=">Normal</button></div>' +
+    '<p class="nota-ayuda">Pon el dedo en una línea (o selecciona varias) y toca un botón. Si lo vuelves a tocar, se quita. Sin marca, la app adivina sola qué es título y qué es latín.</p>' +
     '<label>Texto<textarea id="x">' + esc(n ? n.x : '') + '</textarea></label>' +
     '<div id="fotos" class="fotos-editar"></div>' +
     '<div class="botones"><label class="boton-grande" id="ffl">' + IC.foto + '<span id="fft"></span><input class="oculto" type="file" id="ff" accept="image/*"></label>' +
@@ -470,6 +529,7 @@ function editar(id, carpetaInicial) {
   }
   function pintarAdj() { var l = nuevosPdf.map(function (f) { return f.name; }); $('#adj').textContent = l.length ? 'Se añadirán: ' + l.join(', ') : ''; }
   pintarFotos();
+  app.querySelectorAll('[data-marca]').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { marcarLineas($('#x'), b.getAttribute('data-marca')); }; });
   // Al elegir una foto nueva, sustituye a la principal (la antigua no se borra del almacén; solo deja de mostrarse).
   $('#ff').onchange = function () { var f = this.files[0]; if (f) { if (fotos.length) fotos[0] = { b: f }; else fotos.push({ b: f }); pintarFotos(); } this.value = ''; };
   $('#fp').onchange = function () { [].push.apply(nuevosPdf, this.files); pintarAdj(); this.value = ''; };
